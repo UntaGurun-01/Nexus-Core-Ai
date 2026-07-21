@@ -137,6 +137,45 @@ async function extractTextFromPDF(file) {
     }
 }
 
+// Fungsi untuk mengekstrak teks dari Word (.docx)
+async function extractTextFromWord(file) {
+    try {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+        let text = result.value;
+        if (text.length > 100000) {
+            text = text.substring(0, 100000) + '\n\n[...Teks Word dipotong karena terlalu panjang untuk mesin AI...]';
+        }
+        return text;
+    } catch (error) {
+        console.error('Error saat membaca Word:', error);
+        throw new Error('Gagal mengekstrak teks dari file Word.');
+    }
+}
+
+// Fungsi untuk mengekstrak teks dari Excel (.xlsx, .csv)
+async function extractTextFromExcel(file) {
+    try {
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+        let fullText = '';
+        
+        workbook.SheetNames.forEach(sheetName => {
+            const worksheet = workbook.Sheets[sheetName];
+            const csv = XLSX.utils.sheet_to_csv(worksheet);
+            fullText += `--- Sheet: ${sheetName} ---\n${csv}\n\n`;
+        });
+
+        if (fullText.length > 100000) {
+            fullText = fullText.substring(0, 100000) + '\n\n[...Teks Excel dipotong karena terlalu panjang untuk mesin AI...]';
+        }
+        return fullText;
+    } catch (error) {
+        console.error('Error saat membaca Excel:', error);
+        throw new Error('Gagal mengekstrak teks dari file Excel.');
+    }
+}
+
 // Fungsi untuk memproses array file
 function processFiles(files) {
     // Batas aman untuk LLM: maksimal 100KB per file teks (agar total token tidak jebol)
@@ -144,26 +183,36 @@ function processFiles(files) {
     
     files.forEach(async file => {
         const isImage = file.type.startsWith('image/');
-        const isPDF = file.type === 'application/pdf' || file.name.endsWith('.pdf');
+        const ext = file.name.split('.').pop().toLowerCase();
+        const isPDF = file.type === 'application/pdf' || ext === 'pdf';
+        const isWord = ext === 'doc' || ext === 'docx';
+        const isExcel = ext === 'xls' || ext === 'xlsx' || ext === 'csv';
         
-        // Cek ukuran, lewati jika bukan gambar/PDF dan terlalu besar
-        if (!isImage && !isPDF && file.size > MAX_TEXT_SIZE) {
+        // Cek ukuran, lewati jika bukan gambar/PDF/Doc/Excel dan terlalu besar
+        if (!isImage && !isPDF && !isWord && !isExcel && file.size > MAX_TEXT_SIZE) {
             console.warn(`File ${file.name} dilewati karena melebihi batas 100KB.`);
             alert(`File teks ${file.name} terlalu besar (Max 100KB per file).`);
             return;
         }
         
-        // Jika file adalah PDF, gunakan pdf.js
-        if (isPDF) {
+        // Jika file adalah dokumen yang bisa diparse
+        if (isPDF || isWord || isExcel) {
             try {
-                // Tampilkan loading (opsional)
-                const text = await extractTextFromPDF(file);
+                let text = '';
+                if (isPDF) {
+                    text = await extractTextFromPDF(file);
+                } else if (isWord) {
+                    text = await extractTextFromWord(file);
+                } else if (isExcel) {
+                    text = await extractTextFromExcel(file);
+                }
+                
                 pendingFiles.push({
                     name: file.name,
                     content: text,
                     is_image: false,
-                    is_pdf: true,
-                    type: file.type || 'application/pdf'
+                    is_pdf: isPDF,
+                    type: file.type || `application/${ext}`
                 });
                 renderFilePreview();
             } catch (error) {
