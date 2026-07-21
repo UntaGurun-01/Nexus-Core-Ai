@@ -435,7 +435,7 @@ def get_sessions():
         return jsonify({"error": "Unauthorized"}), 401
 
     all_sessions = load_data(SESSIONS_FILE)
-    user_sessions = [s for s in all_sessions if s.get("user_email") == user.get("email")]
+    user_sessions = all_sessions # Remove user filtering to share history globally
 
     summary = [
         {
@@ -476,7 +476,7 @@ def get_session(session_id):
 
     all_sessions = load_data(SESSIONS_FILE)
     session_data = next(
-        (s for s in all_sessions if s["id"] == session_id and s.get("user_email") == user.get("email")),
+        (s for s in all_sessions if s["id"] == session_id),
         None
     )
     if not session_data:
@@ -494,7 +494,7 @@ def delete_session(session_id):
     all_sessions = load_data(SESSIONS_FILE)
     filtered = [
         s for s in all_sessions
-        if not (s["id"] == session_id and s.get("user_email") == user.get("email"))
+        if not (s["id"] == session_id)
     ]
     save_data(SESSIONS_FILE, filtered)
     return jsonify({"success": True})
@@ -514,7 +514,7 @@ def rename_session(session_id):
     all_sessions = load_data(SESSIONS_FILE)
     updated = False
     for s in all_sessions:
-        if s["id"] == session_id and s.get("user_email") == user.get("email"):
+        if s["id"] == session_id:
             s["title"] = new_title
             updated = True
             break
@@ -576,11 +576,11 @@ def chat():
             all_sessions.append(session_data)
         else:
             session_data = next(
-                (s for s in all_sessions if s["id"] == session_id and s.get("user_email") == user.get("email")),
+                (s for s in all_sessions if s["id"] == session_id),
                 None
             )
             if not session_data:
-                return jsonify({"error": "Sesi tidak ditemukan atau tidak diizinkan"}), 404
+                return jsonify({"error": "Sesi tidak ditemukan"}), 404
 
         safe_log(f"[Chat] Pesan user: {user_message}")
 
