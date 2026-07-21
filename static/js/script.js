@@ -399,6 +399,7 @@ function loadSessions(autoLoad = false) {
             if (sessions.length === 0) {
                 hasPastSessions = false;
                 list.innerHTML = '<div style="color:var(--text-secondary); text-align:center; margin-top:24px; font-size: 0.85rem; font-family: Poppins, sans-serif;">Belum ada riwayat</div>';
+                if (autoLoad) createNewSession();
             } else {
                 hasPastSessions = true;
                 list.innerHTML = sessions.map(s => {
@@ -412,6 +413,10 @@ function loadSessions(autoLoad = false) {
                         </button>
                     </div>`;
                 }).join("");
+                
+                if (autoLoad && !currentSessionId) {
+                    loadChat(sessions[0].id);
+                }
             }
         })
         .catch(error => console.error("Error loading sessions:", error));
@@ -595,8 +600,9 @@ function loadChat(sessionId) {
                     const text = marked.parse(msg.content);
                     displayMessage(text, 'assistant', true, msg.content, null, index);
                 } else { // role 'user'
-                    const attachments = { images: msg.images || [] };
-                    displayMessage(msg.content, 'user', false, msg.content, attachments, index);
+                    const attachments = { images: msg.images || [], files: msg.files || [] };
+                    const uiText = msg.ui_message || msg.content;
+                    displayMessage(uiText, 'user', false, uiText, attachments, index);
                 }
             });
             
@@ -692,11 +698,17 @@ function sendMessage() {
     const messagesContainer = document.getElementById("chat-messages");
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
     
+    const filesPayload = pendingFiles.filter(f => !f.is_image).map(f => ({
+        name: f.name,
+        type: f.type
+    }));
+
     const payload = { 
         message: combinedMessage,
         ui_message: uiDisplayMessage,
         raw_query: rawMessage,
         images: imagesPayload,
+        files: filesPayload,
         model: currentModel,
         web_search: isWebSearchEnabled,
         persona: currentPersona
@@ -1104,9 +1116,8 @@ document.addEventListener('paste', function(e) {
     }
 });
 
-// Initialization: mulai dengan obrolan baru, muat riwayat di sidebar
-createNewSession();
-loadSessions();
+// Initialization: muat riwayat dan buka obrolan terakhir (jika ada)
+loadSessions(true);
 
 // ==========================================
 // FITUR AI FILE GENERATOR (WORD & EXCEL)

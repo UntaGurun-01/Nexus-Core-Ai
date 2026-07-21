@@ -617,7 +617,15 @@ def chat():
         # SIMPAN PESAN USER SEKARANG agar tidak hilang jika koneksi pindah chat
         # ---------------------------------------------------------------
         timestamp_user = datetime.now().isoformat()
-        session_data["messages"].append({"role": "user", "content": user_message, "timestamp": timestamp_user, "images": images})
+        files = data.get("files", [])
+        session_data["messages"].append({
+            "role": "user", 
+            "content": user_message, 
+            "ui_message": ui_message,
+            "timestamp": timestamp_user, 
+            "images": images,
+            "files": files
+        })
         session_data["updated_at"] = timestamp_user
         if len(session_data["messages"]) <= 2 and session_data["title"] == "Obrolan Baru":
             session_data["title"] = (ui_message[:25] + "...") if len(ui_message) > 25 else ui_message
