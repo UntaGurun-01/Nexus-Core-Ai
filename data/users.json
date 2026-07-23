@@ -1,0 +1,16 @@
+[
+  {
+    "name": "AGam Al",
+    "username": "@gam_dev",
+    "password_hash": "scrypt:32768:8:1$dRrYMNIgyKG5fW43$67afd72d730677f4064503a114718942165f40762a3c2fbc3be83e26ce0e01ef6d7ac7b39fc85dc328b7fed4ea858eb9633e35ec083c47bd397e3a6be01a048b",
+    "picture": "https://ui-avatars.com/api/?name=AGam Al&background=random&color=fff",
+    "created_at": "2026-07-23T11:22:05.206583"
+  },
+  {
+    "name": "iyad",
+    "username": "@iyad",
+    "password_hash": "scrypt:32768:8:1$OCNtF62zGQXzO0sT$c9cd761933200fc8a44144a8f15560524a6169f9606cbec1bda48eb878b695b79fd6e2ad646792b878bdc0645b6190fa47940b54a06af7cfe63e892daf592579",
+    "picture": "https://ui-avatars.com/api/?name=iyad&background=random&color=fff",
+    "created_at": "2026-07-23T11:22:32.495851"
+  }
+]

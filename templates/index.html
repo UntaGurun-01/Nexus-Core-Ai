@@ -84,7 +84,9 @@
             <div class="login-right">
                 <!-- Form Login Standar -->
                 <div id="login-form-panel">
-                    <p style="font-size:0.85em; color:#aaa; margin:0 0 16px 0; text-align:center;">Masuk ke Nexuscore AI</p>
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <span style="font-size: 0.85em; color: #000; background-color: #93c5fd; padding: 6px 16px; border-radius: 9999px; font-weight: 600;">Masuk ke Nexuscore AI</span>
+                    </div>
                     <form id="standard-login-form" onsubmit="submitStandardLogin(event)" autocomplete="off">
                         <div class="login-input-group">
                             <i class="fa-solid fa-at login-input-icon"></i>
@@ -101,14 +103,16 @@
                         </button>
                     </form>
                     <div style="text-align:center; margin-top:14px; display:flex; flex-direction:column; gap:6px;">
-                        <a href="#" onclick="toggleQRPanel(event)" style="font-style:italic; color:#60a5fa; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Tidak bisa login?</a>
-                        <a href="#" onclick="toggleRegisterPanel(event)" style="font-style:italic; color:#60a5fa; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Belum ada akun?</a>
+                        <a href="#" onclick="toggleQRPanel(event)" class="auth-link">Tidak bisa login?</a>
+                        <a href="#" onclick="toggleRegisterPanel(event)" class="auth-link">Belum ada akun?</a>
                     </div>
                 </div>
 
                 <!-- Form Register Standar -->
                 <div id="register-form-panel" style="display:none;">
-                    <p style="font-size:0.85em; color:#aaa; margin:0 0 16px 0; text-align:center;">Daftar Akun Baru</p>
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <span style="font-size: 0.85em; color: #000; background-color: #93c5fd; padding: 6px 16px; border-radius: 9999px; font-weight: 600;">Daftar Akun Baru</span>
+                    </div>
                     <form id="standard-register-form" onsubmit="submitRegister(event)" autocomplete="off">
                         <div class="login-input-group">
                             <i class="fa-solid fa-id-card login-input-icon"></i>
@@ -129,7 +133,7 @@
                         </button>
                     </form>
                     <div style="text-align:center; margin-top:14px;">
-                        <a href="#" onclick="toggleLoginPanel(event)" style="font-style:italic; color:#60a5fa; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Sudah punya akun? Masuk</a>
+                        <a href="#" onclick="toggleLoginPanel(event)" class="auth-link">Sudah punya akun? Masuk</a>
                     </div>
                 </div>
 

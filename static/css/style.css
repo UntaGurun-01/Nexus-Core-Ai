@@ -2272,3 +2272,18 @@ body.banned-alarm {
     color: #fff;
     transform: scale(1.2) rotate(90deg);
 }
+
+/* Auth Links */
+.auth-link {
+    font-style: italic;
+    color: #3b82f6;
+    font-size: 0.8rem;
+    text-decoration: underline;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.auth-link:hover, .auth-link:active {
+    color: #93c5fd;
+    text-shadow: 0 0 10px rgba(59, 130, 246, 0.8), 0 0 20px rgba(59, 130, 246, 0.5);
+}

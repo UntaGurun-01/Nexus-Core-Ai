@@ -291,8 +291,8 @@ def build_new_session(username: str, title: str) -> dict:
         "id": str(uuid.uuid4()),
         "username": username,
         "title": title,
-        "created_at": get_timestamp(),
-        "updated_at": get_timestamp(),
+        "created_at": datetime.now().isoformat(),
+        "updated_at": datetime.now().isoformat(),
         "messages": []
     }
 
@@ -420,7 +420,7 @@ def auth_register():
         "username": username,
         "password_hash": generate_password_hash(password),
         "picture": f"https://ui-avatars.com/api/?name={name}&background=random&color=fff",
-        "created_at": get_timestamp()
+        "created_at": datetime.now().isoformat()
     }
 
     users.append(user_info)
