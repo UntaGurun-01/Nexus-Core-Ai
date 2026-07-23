@@ -22,6 +22,7 @@ import requests
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from openai import OpenAI
 from dotenv import load_dotenv
+from werkzeug.security import generate_password_hash, check_password_hash
 
 
 # Import googlesearch
@@ -103,6 +104,7 @@ IS_VERCEL = bool(
 )
 DATA_DIR = "/tmp" if IS_VERCEL else "data"
 SESSIONS_FILE = os.path.join(DATA_DIR, "sessions.json")
+USERS_FILE = os.path.join(DATA_DIR, "users.json")
 BANNED_FILE = os.path.join(DATA_DIR, "banned_users.json")
 
 def load_banned_users():
@@ -283,17 +285,14 @@ def get_google_context(query: str) -> str:
         return ""
 
 
-
-
-
-def build_new_session(user_email: str, title: str) -> dict:
-    """Buat struktur data sesi baru."""
+def build_new_session(username: str, title: str) -> dict:
+    """Helper to construct a new session object."""
     return {
         "id": str(uuid.uuid4()),
-        "user_email": user_email,
+        "username": username,
         "title": title,
-        "created_at": datetime.now().isoformat(),
-        "updated_at": datetime.now().isoformat(),
+        "created_at": get_timestamp(),
+        "updated_at": get_timestamp(),
         "messages": []
     }
 
@@ -391,6 +390,54 @@ def mobile_login():
     return "Invalid session", 400
 
 
+@app.route("/api/auth/register", methods=["POST"])
+def auth_register():
+    data = request.get_json()
+    if not data:
+        return jsonify({"success": False, "error": "Data tidak valid"}), 400
+
+    name = data.get("name", "").strip()
+    username = data.get("username", "").strip()
+    password = data.get("password", "").strip()
+
+    if not name or not username or not password:
+        return jsonify({"success": False, "error": "Semua field wajib diisi"})
+
+    if not username.startswith("@"):
+        return jsonify({"success": False, "error": "Username harus diawali dengan @"})
+
+    if " " in username:
+        return jsonify({"success": False, "error": "Username tidak boleh mengandung spasi"})
+
+    users = load_data(USERS_FILE)
+    
+    # Check if username already exists
+    if any(u.get("username") == username for u in users):
+        return jsonify({"success": False, "error": "Username sudah terpakai"})
+
+    user_info = {
+        "name": name,
+        "username": username,
+        "password_hash": generate_password_hash(password),
+        "picture": f"https://ui-avatars.com/api/?name={name}&background=random&color=fff",
+        "created_at": get_timestamp()
+    }
+
+    users.append(user_info)
+    save_data(USERS_FILE, users)
+
+    # Auto login after register
+    session_user = {
+        "username": username,
+        "name": name,
+        "picture": user_info["picture"],
+        "is_guest": False
+    }
+    session["user"] = session_user
+    session.permanent = True
+    return jsonify({"success": True})
+
+
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
     """Endpoint login standar menggunakan username dan password."""
@@ -404,15 +451,20 @@ def auth_login():
     if not username or not password:
         return jsonify({"success": False, "error": "Username dan password wajib diisi"})
 
-    # Validasi: siapa saja bisa login asalkan username & password tidak kosong
-    # Gunakan username sebagai identitas guest yang unik
-    import hashlib
-    user_id = hashlib.md5(f"{username}{password}".encode()).hexdigest()[:8]
+    if not username.startswith("@"):
+        return jsonify({"success": False, "error": "Username harus diawali dengan @"})
+
+    users = load_data(USERS_FILE)
+    user_record = next((u for u in users if u.get("username") == username), None)
+
+    if not user_record or not check_password_hash(user_record.get("password_hash", ""), password):
+        return jsonify({"success": False, "error": "Username atau password salah"})
+
     user_info = {
-        "email": f"{username.lower().replace(' ','_')}_{user_id}@nexuscore.local",
-        "name": username,
-        "picture": f"https://ui-avatars.com/api/?name={username}&background=random&color=fff",
-        "is_guest": True
+        "username": user_record["username"],
+        "name": user_record.get("name", username),
+        "picture": user_record.get("picture", f"https://ui-avatars.com/api/?name={username}&background=random&color=fff"),
+        "is_guest": False
     }
 
     session["user"] = user_info
@@ -435,7 +487,7 @@ def get_sessions():
         return jsonify({"error": "Unauthorized"}), 401
 
     all_sessions = load_data(SESSIONS_FILE)
-    user_sessions = all_sessions # Remove user filtering to share history globally
+    user_sessions = [s for s in all_sessions if s.get("username") == user.get("username")]
 
     summary = [
         {
@@ -459,7 +511,7 @@ def create_session():
     all_sessions = load_data(SESSIONS_FILE)
 
     new_session = build_new_session(
-        user_email=user.get("email"),
+        username=user.get("username"),
         title=data.get("title", "Obrolan Baru")
     )
     all_sessions.append(new_session)
@@ -476,7 +528,7 @@ def get_session(session_id):
 
     all_sessions = load_data(SESSIONS_FILE)
     session_data = next(
-        (s for s in all_sessions if s["id"] == session_id),
+        (s for s in all_sessions if s["id"] == session_id and s.get("username") == user.get("username")),
         None
     )
     if not session_data:
@@ -494,7 +546,7 @@ def delete_session(session_id):
     all_sessions = load_data(SESSIONS_FILE)
     filtered = [
         s for s in all_sessions
-        if not (s["id"] == session_id)
+        if not (s["id"] == session_id and s.get("username") == user.get("username"))
     ]
     save_data(SESSIONS_FILE, filtered)
     return jsonify({"success": True})
@@ -514,7 +566,7 @@ def rename_session(session_id):
     all_sessions = load_data(SESSIONS_FILE)
     updated = False
     for s in all_sessions:
-        if s["id"] == session_id:
+        if s["id"] == session_id and s.get("username") == user.get("username"):
             s["title"] = new_title
             updated = True
             break
@@ -572,11 +624,11 @@ def chat():
 
         if not session_id:
             title = (user_message[:25] + "...") if len(user_message) > 25 else user_message
-            session_data = build_new_session(user_email=user.get("email"), title=title)
+            session_data = build_new_session(username=user.get("username"), title=title)
             all_sessions.append(session_data)
         else:
             session_data = next(
-                (s for s in all_sessions if s["id"] == session_id),
+                (s for s in all_sessions if s["id"] == session_id and s.get("username") == user.get("username")),
                 None
             )
             if not session_data:
@@ -590,6 +642,12 @@ def chat():
             system_prompt = "You are an elite expert programmer and software architect. Answer questions with precise code, clean architecture, and best practices. Avoid long non-technical explanations.\n\n"
         elif persona == "santai":
             system_prompt = "Kamu adalah asisten gaul dan santai. Jawab dengan gaya bahasa gaul, luwes, dan seperti ngobrol santai sama teman (bisa pakai emoji). Hindari bahasa kaku.\n\n"
+        elif persona == "akademis":
+            system_prompt = "Kamu adalah asisten akademis yang mendalam dan analitis. Berikan penjelasan berbasis riset, data, dan referensi ilmiah. Gunakan bahasa formal, terstruktur, dan komprehensif. Sertakan sudut pandang kritis bila relevan.\n\n"
+        elif persona == "kreatif":
+            system_prompt = "Kamu adalah asisten yang kreatif, imajinatif, dan ekspresif. Berikan ide-ide segar, pendekatan unik, dan solusi out-of-the-box. Gunakan bahasa yang menarik, penuh warna, dan menginspirasi. Cocok untuk brainstorming, menulis kreatif, dan eksplorasi ide.\n\n"
+        elif persona == "bisnis":
+            system_prompt = "Kamu adalah konsultan bisnis profesional yang strategis dan efisien. Berikan jawaban yang berfokus pada nilai bisnis, ROI, strategi, dan eksekusi. Gunakan bahasa profesional, terstruktur, dan berorientasi hasil. Hindari penjelasan yang terlalu teknis atau tidak relevan secara bisnis.\n\n"
         else:
             system_prompt = BASE_SYSTEM_PROMPT
         
@@ -822,7 +880,7 @@ def chat_regenerate():
             
         all_sessions = load_data(SESSIONS_FILE)
         session_data = next(
-            (s for s in all_sessions if s["id"] == session_id and s.get("user_email") == user.get("email")),
+            (s for s in all_sessions if s["id"] == session_id and s.get("username") == user.get("username")),
             None
         )
         
@@ -869,6 +927,12 @@ def chat_regenerate():
             system_prompt = "You are an elite expert programmer and software architect. Answer questions with precise code, clean architecture, and best practices. Avoid long non-technical explanations.\n\n"
         elif persona == "santai":
             system_prompt = "Kamu adalah asisten gaul dan santai. Jawab dengan gaya bahasa gaul, luwes, dan seperti ngobrol santai sama teman (bisa pakai emoji). Hindari bahasa kaku.\n\n"
+        elif persona == "akademis":
+            system_prompt = "Kamu adalah asisten akademis yang mendalam dan analitis. Berikan penjelasan berbasis riset, data, dan referensi ilmiah. Gunakan bahasa formal, terstruktur, dan komprehensif. Sertakan sudut pandang kritis bila relevan.\n\n"
+        elif persona == "kreatif":
+            system_prompt = "Kamu adalah asisten yang kreatif, imajinatif, dan ekspresif. Berikan ide-ide segar, pendekatan unik, dan solusi out-of-the-box. Gunakan bahasa yang menarik, penuh warna, dan menginspirasi. Cocok untuk brainstorming, menulis kreatif, dan eksplorasi ide.\n\n"
+        elif persona == "bisnis":
+            system_prompt = "Kamu adalah konsultan bisnis profesional yang strategis dan efisien. Berikan jawaban yang berfokus pada nilai bisnis, ROI, strategi, dan eksekusi. Gunakan bahasa profesional, terstruktur, dan berorientasi hasil. Hindari penjelasan yang terlalu teknis atau tidak relevan secara bisnis.\n\n"
         else:
             system_prompt = BASE_SYSTEM_PROMPT
         

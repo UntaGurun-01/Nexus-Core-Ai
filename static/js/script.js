@@ -1525,8 +1525,26 @@ function toggleWebSearch() {
     }
 }
 
-function changePersona(persona) {
+function changePersona(persona, el) {
     currentPersona = persona;
+    if (el) {
+        document.querySelectorAll('.persona-card').forEach(btn => btn.classList.remove('active'));
+        el.classList.add('active');
+    }
+}
+
+function togglePersonaPanel() {
+    const grid = document.getElementById('persona-grid');
+    const btn = document.getElementById('persona-toggle-btn');
+    const chevron = document.getElementById('persona-chevron');
+    const isOpen = grid.style.display === 'grid';
+    if (isOpen) {
+        grid.style.display = 'none';
+        chevron.style.transform = 'rotate(0deg)';
+    } else {
+        grid.style.display = 'grid';
+        chevron.style.transform = 'rotate(180deg)';
+    }
 }
 
 function exportChat() {

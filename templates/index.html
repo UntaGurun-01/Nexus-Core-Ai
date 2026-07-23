@@ -87,8 +87,8 @@
                     <p style="font-size:0.85em; color:#aaa; margin:0 0 16px 0; text-align:center;">Masuk ke Nexuscore AI</p>
                     <form id="standard-login-form" onsubmit="submitStandardLogin(event)" autocomplete="off">
                         <div class="login-input-group">
-                            <i class="fa-solid fa-user login-input-icon"></i>
-                            <input type="text" id="login-username" placeholder="Nama pengguna" required autocomplete="username">
+                            <i class="fa-solid fa-at login-input-icon"></i>
+                            <input type="text" id="login-username" placeholder="@username" required autocomplete="username">
                         </div>
                         <div class="login-input-group">
                             <i class="fa-solid fa-lock login-input-icon"></i>
@@ -100,8 +100,36 @@
                             <i class="fa-solid fa-arrow-right-to-bracket" id="login-btn-icon"></i>
                         </button>
                     </form>
-                    <div style="text-align:center; margin-top:14px;">
+                    <div style="text-align:center; margin-top:14px; display:flex; flex-direction:column; gap:6px;">
                         <a href="#" onclick="toggleQRPanel(event)" style="font-style:italic; color:#60a5fa; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Tidak bisa login?</a>
+                        <a href="#" onclick="toggleRegisterPanel(event)" style="font-style:italic; color:#60a5fa; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Belum ada akun?</a>
+                    </div>
+                </div>
+
+                <!-- Form Register Standar -->
+                <div id="register-form-panel" style="display:none;">
+                    <p style="font-size:0.85em; color:#aaa; margin:0 0 16px 0; text-align:center;">Daftar Akun Baru</p>
+                    <form id="standard-register-form" onsubmit="submitRegister(event)" autocomplete="off">
+                        <div class="login-input-group">
+                            <i class="fa-solid fa-id-card login-input-icon"></i>
+                            <input type="text" id="register-name" placeholder="Nama Panggilan" required autocomplete="name">
+                        </div>
+                        <div class="login-input-group">
+                            <i class="fa-solid fa-at login-input-icon"></i>
+                            <input type="text" id="register-username" placeholder="@username" required autocomplete="username">
+                        </div>
+                        <div class="login-input-group">
+                            <i class="fa-solid fa-lock login-input-icon"></i>
+                            <input type="password" id="register-password" placeholder="Kata sandi" required autocomplete="new-password">
+                        </div>
+                        <p id="register-error-msg" style="color:#ef4444; font-size:0.75rem; margin:4px 0 0 0; display:none; text-align:center;"></p>
+                        <button type="submit" class="login-submit-btn">
+                            <span id="register-btn-text">Daftar</span>
+                            <i class="fa-solid fa-user-plus" id="register-btn-icon"></i>
+                        </button>
+                    </form>
+                    <div style="text-align:center; margin-top:14px;">
+                        <a href="#" onclick="toggleLoginPanel(event)" style="font-style:italic; color:#60a5fa; font-size:0.8rem; text-decoration:underline; cursor:pointer;">Sudah punya akun? Masuk</a>
                     </div>
                 </div>
 
@@ -203,6 +231,57 @@
                         btnIcon.className    = 'fa-solid fa-arrow-right-to-bracket';
                     });
                 }
+
+                function toggleRegisterPanel(e) {
+                    if (e) e.preventDefault();
+                    document.getElementById('login-form-panel').style.display = 'none';
+                    document.getElementById('qr-panel').style.display = 'none';
+                    document.getElementById('register-form-panel').style.display = 'block';
+                }
+
+                function toggleLoginPanel(e) {
+                    if (e) e.preventDefault();
+                    document.getElementById('register-form-panel').style.display = 'none';
+                    document.getElementById('qr-panel').style.display = 'none';
+                    document.getElementById('login-form-panel').style.display = 'block';
+                }
+
+                function submitRegister(e) {
+                    e.preventDefault();
+                    const name = document.getElementById('register-name').value.trim();
+                    const username = document.getElementById('register-username').value.trim();
+                    const password = document.getElementById('register-password').value;
+                    const errMsg   = document.getElementById('register-error-msg');
+                    const btnText  = document.getElementById('register-btn-text');
+                    const btnIcon  = document.getElementById('register-btn-icon');
+
+                    btnText.textContent = 'Mendaftar...';
+                    btnIcon.className   = 'fa-solid fa-spinner fa-spin';
+                    errMsg.style.display = 'none';
+
+                    fetch('/api/auth/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, username, password })
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            window.location.reload();
+                        } else {
+                            errMsg.textContent   = data.error || 'Gagal mendaftar.';
+                            errMsg.style.display = 'block';
+                            btnText.textContent  = 'Daftar';
+                            btnIcon.className    = 'fa-solid fa-user-plus';
+                        }
+                    })
+                    .catch(() => {
+                        errMsg.textContent   = 'Terjadi kesalahan. Coba lagi.';
+                        errMsg.style.display = 'block';
+                        btnText.textContent  = 'Daftar';
+                        btnIcon.className    = 'fa-solid fa-user-plus';
+                    });
+                }
             </script>
             
         </div>
@@ -252,14 +331,56 @@
                             <span>Tentang AI</span>
                         </div>
                     </button>
-                    <!-- AI Persona Selector (Dipindah ke Sidebar) -->
-                    <div style="padding: 10px 15px;">
-                        <span style="font-size: 0.75rem; color: #888; display: block; margin-bottom: 5px; text-transform: uppercase;">Persona AI</span>
-                        <select id="persona-select" onchange="changePersona(this.value)" style="width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #ddd; padding: 8px 10px; border-radius: 6px; outline: none; cursor: pointer; font-size: 0.85rem; appearance: auto;">
-                            <option value="standard" style="background: #1e1e1e; color: white;">🤖 Asisten Standard</option>
-                            <option value="programmer" style="background: #1e1e1e; color: white;">💻 Programmer</option>
-                            <option value="santai" style="background: #1e1e1e; color: white;">😎 Gaya Santai</option>
-                        </select>
+                    <!-- AI Persona Selector (Card Toggle) -->
+                    <div class="persona-section">
+                        <button class="persona-toggle-header" onclick="togglePersonaPanel()" id="persona-toggle-btn" title="Buka/Tutup Persona AI">
+                            <span class="persona-label">PERSONA AI</span>
+                            <i class="fa-solid fa-chevron-down persona-chevron" id="persona-chevron"></i>
+                        </button>
+                        <div class="persona-grid" id="persona-grid" style="display:none; margin-top:6px;">
+                            <button class="persona-card active" onclick="changePersona('standard', this)" data-persona="standard" title="Asisten serba bisa untuk semua kebutuhan">
+                                <div class="persona-icon-wrap standard-icon">
+                                    <i class="fa-solid fa-robot"></i>
+                                </div>
+                                <span class="persona-name">Asisten Standard</span>
+                                <span class="persona-desc">Serba bisa</span>
+                            </button>
+                            <button class="persona-card" onclick="changePersona('programmer', this)" data-persona="programmer" title="Fokus pada kode, arsitektur, dan teknologi">
+                                <div class="persona-icon-wrap programmer-icon">
+                                    <i class="fa-solid fa-code"></i>
+                                </div>
+                                <span class="persona-name">Programmer</span>
+                                <span class="persona-desc">Kode & Teknologi</span>
+                            </button>
+                            <button class="persona-card" onclick="changePersona('santai', this)" data-persona="santai" title="Gaya ngobrol santai dan gaul">
+                                <div class="persona-icon-wrap santai-icon">
+                                    <i class="fa-solid fa-face-grin-wink"></i>
+                                </div>
+                                <span class="persona-name">Santai</span>
+                                <span class="persona-desc">Gaul & Kasual</span>
+                            </button>
+                            <button class="persona-card" onclick="changePersona('akademis', this)" data-persona="akademis" title="Mendalam, analitis, dan berbasis riset">
+                                <div class="persona-icon-wrap akademis-icon">
+                                    <i class="fa-solid fa-graduation-cap"></i>
+                                </div>
+                                <span class="persona-name">Akademis</span>
+                                <span class="persona-desc">Riset & Analitis</span>
+                            </button>
+                            <button class="persona-card" onclick="changePersona('kreatif', this)" data-persona="kreatif" title="Imajinatif, penuh ide, dan ekspresif">
+                                <div class="persona-icon-wrap kreatif-icon">
+                                    <i class="fa-solid fa-palette"></i>
+                                </div>
+                                <span class="persona-name">Kreatif</span>
+                                <span class="persona-desc">Ide & Imajinasi</span>
+                            </button>
+                            <button class="persona-card" onclick="changePersona('bisnis', this)" data-persona="bisnis" title="Fokus strategis, profesional, dan efisien">
+                                <div class="persona-icon-wrap bisnis-icon">
+                                    <i class="fa-solid fa-briefcase"></i>
+                                </div>
+                                <span class="persona-name">Bisnis</span>
+                                <span class="persona-desc">Profesional</span>
+                            </button>
+                        </div>
                     </div>
                     <!-- Export Chat Button dihapus sesuai permintaan user -->
                 </div>
