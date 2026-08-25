@@ -1100,5 +1100,4 @@ def chat_regenerate():
 
 if __name__ == "__main__":
     os.makedirs(DATA_DIR, exist_ok=True)
-    app.run(debug=True, use_reloader=False, host="localhost", port=5000)
-
+    app.run(debug=True, use_reloader=False, host="127.0.0.1", port=5000)
