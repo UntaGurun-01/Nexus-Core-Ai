@@ -17,6 +17,9 @@
     <!-- CSS Utama -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
     <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
@@ -102,8 +105,25 @@
                             <i class="fa-solid fa-arrow-right-to-bracket" id="login-btn-icon"></i>
                         </button>
                     </form>
-                    <div style="text-align:center; margin-top:14px; display:flex; flex-direction:column; gap:6px;">
-                        <a href="#" onclick="toggleQRPanel(event)" class="auth-link">Tidak bisa login?</a>
+                    <div style="text-align:center; margin-top:14px; display:flex; flex-direction:column; gap:10px; align-items:center;">
+                        <!-- Google Login Button Container -->
+                        <div id="g_id_onload"
+                             data-client_id="{{ google_client_id }}"
+                             data-context="signin"
+                             data-ux_mode="popup"
+                             data-callback="handleGoogleLogin"
+                             data-auto_prompt="false">
+                        </div>
+                        <div class="g_id_signin"
+                             data-type="standard"
+                             data-shape="rectangular"
+                             data-theme="outline"
+                             data-text="signin_with"
+                             data-size="large"
+                             data-logo_alignment="left">
+                        </div>
+                        
+                        <div style="width: 100%; height: 1px; background: #e5e7eb; margin: 4px 0;"></div>
                         <a href="#" onclick="toggleRegisterPanel(event)" class="auth-link">Belum ada akun?</a>
                     </div>
                 </div>
@@ -137,67 +157,34 @@
                     </div>
                 </div>
 
-                <!-- Panel QR Code (Tersembunyi) -->
-                <div id="qr-panel" style="display:none; text-align:center;">
-                    <p style="font-size:0.8em; color:#aaa; margin:0 0 10px 0;">Scan QR menggunakan<br>HP yang terhubung ke Wi-Fi yang sama</p>
-                    <div id="qrcode-container" style="padding:10px; background:white; border-radius:12px; width:160px; height:160px; display:flex; justify-content:center; align-items:center; margin:0 auto;"></div>
-                    <p id="qr-status-msg" style="font-size:0.75em; color:#777; margin:10px 0 0 0; text-align:center;">Menunggu pemindaian...</p>
-                    <div style="text-align:center; margin-top:10px;">
-                        <a href="#" onclick="toggleQRPanel(event)" style="font-style:italic; color:#60a5fa; font-size:0.8rem; text-decoration:underline; cursor:pointer;">← Kembali ke login</a>
-                    </div>
-                </div>
             </div>
 
-            <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
             <script>
-                let qrGenerated = false;
-
-                function toggleQRPanel(e) {
-                    e.preventDefault();
-                    const formPanel = document.getElementById('login-form-panel');
-                    const qrPanel   = document.getElementById('qr-panel');
-                    const isShowingForm = formPanel.style.display !== 'none';
-
-                    if (isShowingForm) {
-                        formPanel.style.display = 'none';
-                        qrPanel.style.display   = 'block';
-                        if (!qrGenerated) {
-                            qrGenerated = true;
-                            fetch("/api/auth/qrcode")
-                                .then(res => res.json())
-                                .then(data => {
-                                    if (data.session_id) {
-                                        const sid = data.session_id;
-                                        const ip = data.local_ip || "localhost";
-                                        const port = window.location.port ? ":" + window.location.port : "";
-                                        const protocol = window.location.protocol;
-                                        const loginUrl = protocol + "//" + ip + port + "/mobile-login?sid=" + sid;
-
-                                        new QRCode(document.getElementById("qrcode-container"), {
-                                            text: loginUrl, width: 150, height: 150,
-                                            colorDark: "#000000", colorLight: "#ffffff",
-                                            correctLevel: QRCode.CorrectLevel.H
-                                        });
-
-                                        setInterval(() => {
-                                            fetch("/api/auth/status?sid=" + sid)
-                                                .then(r => r.json())
-                                                .then(status => {
-                                                    if (status.success) {
-                                                        document.getElementById("qrcode-container").innerHTML = '<div class="loader"></div>';
-                                                        const msg = document.getElementById("qr-status-msg");
-                                                        if (msg) { msg.innerText = "✅ Login Berhasil! Mengalihkan..."; msg.style.color = "#4CAF50"; }
-                                                        setTimeout(() => window.location.reload(), 2000);
-                                                    }
-                                                });
-                                        }, 2000);
-                                    }
-                                });
+                function handleGoogleLogin(response) {
+                    fetch('/api/auth/google', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ credential: response.credential })
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            window.location.reload();
+                        } else {
+                            const errMsg = document.getElementById('login-error-msg');
+                            if (errMsg) {
+                                errMsg.textContent = data.error || 'Login Google gagal.';
+                                errMsg.style.display = 'block';
+                            }
                         }
-                    } else {
-                        formPanel.style.display = 'block';
-                        qrPanel.style.display   = 'none';
-                    }
+                    })
+                    .catch(err => {
+                        const errMsg = document.getElementById('login-error-msg');
+                        if (errMsg) {
+                            errMsg.textContent = 'Terjadi kesalahan jaringan.';
+                            errMsg.style.display = 'block';
+                        }
+                    });
                 }
 
                 function submitStandardLogin(e) {
@@ -239,14 +226,12 @@
                 function toggleRegisterPanel(e) {
                     if (e) e.preventDefault();
                     document.getElementById('login-form-panel').style.display = 'none';
-                    document.getElementById('qr-panel').style.display = 'none';
                     document.getElementById('register-form-panel').style.display = 'block';
                 }
 
                 function toggleLoginPanel(e) {
                     if (e) e.preventDefault();
                     document.getElementById('register-form-panel').style.display = 'none';
-                    document.getElementById('qr-panel').style.display = 'none';
                     document.getElementById('login-form-panel').style.display = 'block';
                 }
 
