@@ -6,7 +6,9 @@
     <title>Nexuscore ai</title>
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon 1.png') }}">
+    <link rel="icon" type="image/png" sizes="128x128" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/nexuscore-logo.png') }}">
 
     <!-- Google Fonts: Inter, Poppins & Syncopate -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@400;500;600&family=Syncopate:wght@700&display=swap" rel="stylesheet">
@@ -103,12 +105,10 @@
             <path d="M1560,500 C1300,560 1130,720 1050,960 L1560,960 Z" fill="#07080a" stroke="url(#waveRimRight)" stroke-width="1.3" opacity="0.85"/>
         </svg>
 
-        <div class="login-box">
-            <!-- Slot Logo Custom (Aktifkan dengan menambah class 'has-logo' di .login-box & isi src logo nanti)
+        <div class="login-box has-logo">
             <div class="login-logo-badge">
-                <img src="" alt="Nexuscore AI Logo" class="login-logo-img">
+                <img src="{{ url_for('static', filename='img/nexuscore-logo.png') }}" alt="Nexuscore AI Logo" class="login-logo-img">
             </div>
-            -->
 
             <!-- Form Login -->
             <div id="login-form-panel">
@@ -402,7 +402,7 @@
             <div class="sidebar-header">
                 <!-- Logo AI di Kiri -->
                 <div class="sidebar-logo">
-                    <img src="{{ url_for('static', filename='img/nexuscore.png') }}" alt="Logo" style="height: 28px; width: auto; opacity: 0.9;">
+                    <img src="{{ url_for('static', filename='img/nexuscore-logo.png') }}" alt="Nexuscore AI" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: block;">
                 </div>
                 
                 <!-- Toggle Sidebar (panel icon) di Kanan -->
@@ -541,7 +541,7 @@
                     </button>
 
                     <div class="header-logo">
-                        <img src="{{ url_for('static', filename='img/logo 2.png') }}" alt="AI Logo">
+                        <img src="{{ url_for('static', filename='img/nexuscore-logo.png') }}" alt="AI Logo">
                     </div>
                     <div class="header-info">
                         <h1>Nexuscore AI</h1>
@@ -695,7 +695,7 @@
                     <i class="fa-solid fa-handshake"></i>
                 </div>
                 <div class="profile-card">
-                    <img src="{{ url_for('static', filename='img/logo 2.png') }}" alt="AI">
+                    <img src="{{ url_for('static', filename='img/nexuscore-logo.png') }}" alt="AI">
                     <span class="profile-label">AI Engine</span>
                     <span class="profile-name">Nexuscore AI</span>
                 </div>

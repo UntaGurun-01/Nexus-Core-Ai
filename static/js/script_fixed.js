@@ -381,7 +381,7 @@ function stopGeneration(restorePrompt = true) {
     if (hasPastSessions) {
         greetingText = `Hallo... welcome back ${firstName}...`;
     } else {
-        greetingText = `Hallo... welcome di Nexuscore AI`;
+        greetingText = `i am...Nexuscore Ai Ada Yang Bisa Dibantu?😊🙏`;
     }
     
     // Tampilkan sapaan di tengah layar (Empty State ala Gemini)
