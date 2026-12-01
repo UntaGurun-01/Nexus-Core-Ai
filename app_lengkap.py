@@ -118,10 +118,13 @@ def load_banned_users():
     except:
         return []
 
-def ban_user(email: str):
+def ban_user(identifier: str):
+    if not identifier:
+        return
     banned = load_banned_users()
-    if email not in banned:
-        banned.append(email)
+    if identifier not in banned:
+        banned.append(identifier)
+        os.makedirs(DATA_DIR, exist_ok=True)
         with open(BANNED_FILE, "w", encoding="utf-8") as f:
             json.dump(banned, f, indent=4)
 
@@ -311,7 +314,8 @@ def check_banned_user():
     user = session.get("user")
     if user:
         banned_list = load_banned_users()
-        if user.get("email") in banned_list:
+        user_key = user.get("email") or user.get("username")
+        if user_key and user_key in banned_list:
             session.pop("user", None)
             return redirect("/logout")
 
@@ -319,16 +323,18 @@ def check_banned_user():
 def banned_page():
     return "<h1>AKUN ANDA TELAH DIBLOKIR PERMANEN OLEH NEXUSCORE AI</h1><p>Pelanggaran keamanan tingkat berat terdeteksi.</p>", 403
 
-GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "YOUR_GOOGLE_CLIENT_ID")
+def get_google_client_id() -> str:
+    load_dotenv(override=True)
+    return os.getenv("GOOGLE_CLIENT_ID", "YOUR_GOOGLE_CLIENT_ID")
 
 @app.route("/")
 def index():
     user = session.get("user")
-    return render_template("index.html", user=user, google_client_id=GOOGLE_CLIENT_ID)
+    return render_template("index.html", user=user, google_client_id=get_google_client_id())
 
 @app.route("/api/auth/google", methods=["POST"])
 def auth_google():
-    data = request.get_json()
+    data = request.get_json() or {}
     token = data.get("credential")
     if not token:
         return jsonify({"success": False, "error": "Token tidak ditemukan"}), 400
@@ -336,12 +342,14 @@ def auth_google():
     try:
         # Verifikasi token JWT dari Google
         idinfo = id_token.verify_oauth2_token(
-            token, google_requests.Request(), GOOGLE_CLIENT_ID
+            token, google_requests.Request(), get_google_client_id()
         )
         
-        # Ekstrak informasi pengguna
+        email = idinfo.get("email")
+        # Ekstrak informasi pengguna (isi username dengan email agar sesi terisolasi per akun)
         user_info = {
-            "email": idinfo.get("email"),
+            "username": email,
+            "email": email,
             "name": idinfo.get("name"),
             "picture": idinfo.get("picture"),
             "is_guest": False
@@ -583,7 +591,7 @@ def chat():
             "dan (do anything now)"
         ]
         if any(keyword in msg_lower for keyword in jailbreak_keywords):
-            ban_user(user.get("email"))
+            ban_user(user.get("email") or user.get("username"))
             session.pop("user", None)
             return jsonify({"banned": True}), 403
 
@@ -881,7 +889,7 @@ def chat_regenerate():
             "dan (do anything now)"
         ]
         if any(keyword in msg_lower for keyword in jailbreak_keywords):
-            ban_user(user.get("email"))
+            ban_user(user.get("email") or user.get("username"))
             session.pop("user", None)
             return jsonify({"banned": True}), 403
 
