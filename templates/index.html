@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
     <!-- Google Identity Services -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://accounts.google.com/gsi/client" defer onload="window.initGoogleSignIn && window.initGoogleSignIn()"></script>
 
     <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -196,8 +196,10 @@
 
             <script>
                 const GOOGLE_CLIENT_ID_CFG = "{{ google_client_id }}";
+                let googleSignInInitialized = false;
 
-                window.addEventListener('load', function () {
+                function initGoogleSignIn() {
+                    if (googleSignInInitialized) return true;
                     const overlay = document.getElementById('google-signin-overlay');
                     const wrapper = document.getElementById('google-btn-wrapper');
                     if (
@@ -224,8 +226,14 @@
                                 width: btnWidth
                             });
                         }
+                        googleSignInInitialized = true;
+                        return true;
                     }
-                });
+                    return false;
+                }
+
+                window.initGoogleSignIn = initGoogleSignIn;
+                window.addEventListener('load', initGoogleSignIn);
 
                 function handleCustomGoogleClick() {
                     const errMsg = document.getElementById('login-error-msg');
@@ -236,7 +244,7 @@
                         }
                         return;
                     }
-                    if (window.google && google.accounts && google.accounts.id) {
+                    if (initGoogleSignIn()) {
                         google.accounts.id.prompt();
                     } else if (errMsg) {
                         errMsg.textContent = 'Layanan Google Sign-In sedang dimuat atau tidak tersedia.';
